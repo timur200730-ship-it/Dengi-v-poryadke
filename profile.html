@@ -193,6 +193,22 @@
                             <button type="button" id="import-backup-btn" style="border:1px solid var(--gold-primary); border-radius:10px; padding:12px 14px; background:transparent; color:var(--gold-light); font-weight:600; cursor:pointer;">Восстановить копию</button>
                             <input type="file" id="backup-file-input" accept=".json,application/json" hidden>
                         </div>
+                        <dialog id="backup-password-dialog" style="width:min(90vw,420px); border:1px solid var(--gold-primary); border-radius:16px; padding:22px; background:#171717; color:#fff;">
+                            <form id="backup-password-form">
+                                <h3 style="color:var(--gold-light); margin-bottom:12px;">Пароль резервной копии</h3>
+                                <label for="backup-password" style="display:block; font-size:12px; color:var(--text-muted); margin-bottom:6px;">Пароль</label>
+                                <input id="backup-password" type="password" autocomplete="current-password" required style="width:100%; padding:12px; border-radius:8px; border:1px solid #555; background:#0a0a0a; color:#fff; margin-bottom:12px;">
+                                <div id="backup-password-confirm-row">
+                                    <label for="backup-password-confirm" style="display:block; font-size:12px; color:var(--text-muted); margin-bottom:6px;">Повторите пароль</label>
+                                    <input id="backup-password-confirm" type="password" autocomplete="new-password" style="width:100%; padding:12px; border-radius:8px; border:1px solid #555; background:#0a0a0a; color:#fff; margin-bottom:12px;">
+                                    <p style="font-size:11px; color:var(--text-muted); margin-bottom:12px;">Не менее 10 символов. Пароль не хранится в приложении и не может быть восстановлен.</p>
+                                </div>
+                                <div style="display:flex; justify-content:flex-end; gap:10px;">
+                                    <button type="button" id="backup-password-cancel" style="padding:10px 14px; border-radius:8px; border:1px solid #555; background:transparent; color:#fff;">Отмена</button>
+                                    <button type="submit" style="padding:10px 14px; border-radius:8px; border:0; background:var(--gold-primary); color:#111; font-weight:600;">Продолжить</button>
+                                </div>
+                            </form>
+                        </dialog>
                         <div id="backup-status" role="status" aria-live="polite" style="font-size:11px; color:var(--text-muted); line-height:1.5; margin-top:10px;">Файл будет защищён паролем. Пароль не сохраняется в приложении — не теряйте его.</div>
                     </div>
                 </div>
@@ -270,6 +286,31 @@
  function setBackupStatus(message, isError) {
   if(backupStatus){backupStatus.textContent=message;backupStatus.style.color=isError?'var(--error)':'var(--text-muted)';}
  }
+ function askBackupPassword(confirmPassword) {
+  return new Promise(resolve=>{
+   const dialog=document.getElementById('backup-password-dialog');
+   const form=document.getElementById('backup-password-form');
+   const first=document.getElementById('backup-password');
+   const second=document.getElementById('backup-password-confirm');
+   const confirmRow=document.getElementById('backup-password-confirm-row');
+   const cancel=document.getElementById('backup-password-cancel');
+   let settled=false;
+   const finish=value=>{if(settled)return;settled=true;dialog.close();resolve(value);};
+   first.value='';second.value='';
+   confirmRow.style.display=confirmPassword?'block':'none';
+   form.onsubmit=event=>{
+    event.preventDefault();
+    const password=first.value;
+    if(confirmPassword && password.length<10){alert('Пароль должен содержать не менее 10 символов.');first.focus();return;}
+    if(confirmPassword && password!==second.value){alert('Пароли не совпадают.');second.focus();return;}
+    finish(password);
+   };
+   cancel.onclick=()=>finish(null);
+   dialog.oncancel=event=>{event.preventDefault();finish(null);};
+   dialog.showModal();
+   setTimeout(()=>first.focus(),0);
+  });
+ }
  function bytesToBase64(bytes) {
   let binary='';
   for(let i=0;i<bytes.length;i+=0x8000) binary+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));
@@ -288,12 +329,8 @@
  async function createBackup() {
   try {
    if(!window.crypto || !crypto.subtle) throw new Error('Для шифрования нужна актуальная версия браузера и защищённое HTTPS-соединение.');
-   const password=prompt('Придумайте пароль для резервной копии (не менее 10 символов). Пароль нельзя будет восстановить.');
+   const password=await askBackupPassword(true);
    if(password===null) return;
-   if(password.length<10){alert('Пароль должен содержать не менее 10 символов.');return;}
-   const confirmation=prompt('Повторите пароль для проверки.');
-   if(confirmation===null) return;
-   if(password!==confirmation){alert('Пароли не совпадают. Резервная копия не создана.');return;}
 
    const data={};
    RESET_KEYS.forEach(key=>{const value=localStorage.getItem(key);if(value!==null)data[key]=value;});
@@ -331,7 +368,7 @@
    if(encryptedFile.format!==BACKUP_FORMAT || encryptedFile.version!==BACKUP_VERSION ||
       encryptedFile.cipher!=='AES-256-GCM' || encryptedFile.kdf!=='PBKDF2-SHA-256' ||
       encryptedFile.iterations!==BACKUP_ITERATIONS) throw new Error('Формат файла не поддерживается или файл повреждён.');
-   const password=prompt('Введите пароль, который использовали при создании резервной копии.');
+   const password=await askBackupPassword(false);
    if(password===null) return;
    const salt=base64ToBytes(encryptedFile.salt);
    const iv=base64ToBytes(encryptedFile.iv);

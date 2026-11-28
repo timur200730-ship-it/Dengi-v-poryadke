@@ -50,7 +50,7 @@ function loadPageScript(file, marker, initialValues) {
   });
   context.initCompoundChart();
   context.calcCompound();
-  const value = id => Number(element(id).textContent.replace(/[^\\d]/g, ''));
+  const value = id => Number(element(id).textContent.replace(/[^\d]/g, ''));
   assert.equal(value('totalInvested'), 2200, 'One-year contributions should total 12 monthly deposits plus starting capital');
   assert.equal(value('totalResult'), 2200, 'At 0% return the result must equal invested capital');
 
@@ -72,7 +72,7 @@ function loadPageScript(file, marker, initialValues) {
   });
   context.initChart();
   context.calculateRoute();
-  const value = id => Number(element(id).textContent.replace(/[^\\d]/g, ''));
+  const value = id => Number(element(id).textContent.replace(/[^\d]/g, ''));
   assert.equal(value('lvl1-val'), 600000, 'Six-month reserve should equal six months of expenses');
   assert.equal(value('lvl2-val'), 30000000, '4% withdrawal assumption should equal 25 annual expense multiples');
 

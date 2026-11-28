@@ -1,0 +1,13 @@
+{
+  "name": "Деньги в порядке",
+  "version": "2.0.0-alpha.1",
+  "channel": "development",
+  "branch": "version-2.0",
+  "base": "main",
+  "releaseStatus": "testing",
+  "notes": [
+    "Исправлена регистрация Service Worker",
+    "Исправлен безопасный асинхронный сброс локальных данных",
+    "Основная ветка main не изменена"
+  ]
+}

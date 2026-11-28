@@ -199,16 +199,21 @@
             });
         }
 
+        function readNonNegativeAmount(input) {
+            const value = Number(input.value);
+            return Number.isFinite(value) && value > 0 ? value : 0;
+        }
+
         function calcBalance() {
             let totalInc = 0;
-            document.querySelectorAll('.inc-input').forEach(inp => totalInc += parseFloat(inp.value) || 0);
+            document.querySelectorAll('.inc-input').forEach(inp => totalInc += readNonNegativeAmount(inp));
 
             let totalExp = 0;
             const labels = [];
             const data = [];
             
             document.querySelectorAll('.exp-input').forEach((inp, idx) => {
-                const val = parseFloat(inp.value) || 0;
+                const val = readNonNegativeAmount(inp);
                 totalExp += val;
                 if (val > 0) {
                     labels.push(inp.getAttribute('data-label'));
@@ -254,14 +259,14 @@
                 ws.addRow(['ДОХОДЫ']).font = {bold: true, color: {argb: 'FF4CAF50'}};
                 const incInputs = document.querySelectorAll('.inc-input');
                 const incLabels = ['Основная зарплата', 'Бизнес / Фриланс', 'Пассивный доход', 'Подарки / Прочее'];
-                incInputs.forEach((inp, i) => ws.addRow([incLabels[i], parseFloat(inp.value) || 0]));
+                incInputs.forEach((inp, i) => ws.addRow([incLabels[i], readNonNegativeAmount(inp)]));
                 ws.addRow(['ИТОГО ДОХОДЫ:', document.getElementById('total-inc').textContent]).font = {bold: true};
                 
                 ws.addRow([]);
                 // Расходы
                 ws.addRow(['РАСХОДЫ']).font = {bold: true, color: {argb: 'FFE57373'}};
                 const expInputs = document.querySelectorAll('.exp-input');
-                expInputs.forEach(inp => ws.addRow([inp.getAttribute('data-label'), parseFloat(inp.value) || 0]));
+                expInputs.forEach(inp => ws.addRow([inp.getAttribute('data-label'), readNonNegativeAmount(inp)]));
                 ws.addRow(['ИТОГО РАСХОДЫ:', document.getElementById('total-exp').textContent]).font = {bold: true};
 
                 ws.addRow([]);

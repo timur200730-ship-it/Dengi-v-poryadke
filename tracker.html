@@ -471,9 +471,14 @@
        УТИЛИТЫ
        ========================================================= */
     function parseNumberValid(val) {
-        if (!val) return 0;
-        let parsed = parseFloat(String(val).replace(/\s/g, '').replace(',', '.'));
-        return isNaN(parsed) ? 0 : parsed;
+        if (val === null || val === undefined || String(val).trim() === '') return 0;
+        const parsed = Number(String(val).replace(/\s/g, '').replace(',', '.'));
+        return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+    }
+
+    function getTrackerDays() {
+        const parsed = Number(document.getElementById('days-in-month').value);
+        return Number.isInteger(parsed) && parsed >= 1 && parsed <= 31 ? parsed : 31;
     }
 
     function formatMoney(amount) {
@@ -488,9 +493,7 @@
        ТАБЛИЦА ДНЕЙ
        ========================================================= */
     function renderTracker() {
-        let days = parseInt(document.getElementById('days-in-month').value) || 31;
-        if (days < 1) days = 1;
-        if (days > 31) days = 31;
+        const days = getTrackerDays();
 
         let newExpenses = new Array(days).fill(0);
         for (let i = 0; i < Math.min(days, dailyExpenses.length); i++) {
@@ -528,7 +531,7 @@
        ========================================================= */
     function calculate() {
         let income = parseNumberValid(document.getElementById('total-income').value);
-        let days = parseInt(document.getElementById('days-in-month').value) || 31;
+        const days = getTrackerDays();
 
         let totalFixed = 0;
         document.querySelectorAll('.mandatory-amount').forEach(input => {

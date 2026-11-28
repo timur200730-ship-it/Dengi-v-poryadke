@@ -202,70 +202,72 @@
         }
 
         function calcLoan() {
-            if(!loanChart) return;
-            
-            const pv = parseFloat(document.getElementById('loanAmt').value) || 0;
-            const rate = parseFloat(document.getElementById('loanRate').value) || 0;
-            const months = parseInt(document.getElementById('loanMonths').value) || 0;
-            const extra = parseFloat(document.getElementById('extraPay').value) || 0;
+            if (!loanChart) return;
 
-            if(pv <= 0 || rate <= 0 || months <= 0) return;
+            const pv = Number(document.getElementById('loanAmt').value);
+            const rate = Number(document.getElementById('loanRate').value);
+            const months = Math.floor(Number(document.getElementById('loanMonths').value));
+            const extra = Number(document.getElementById('extraPay').value);
 
-            const r = rate / 100 / 12;
-            const pmt = (pv * r) / (1 - Math.pow(1 + r, -months));
-            
-            document.getElementById('basePmt').textContent = Math.round(pmt).toLocaleString('ru-RU') + ' ₽';
+            const outputIds = ['basePmt', 'baseInterest', 'newInterest', 'savedMoney', 'savedTime'];
+            if (![pv, rate, months, extra].every(Number.isFinite) || pv <= 0 || rate < 0 || months < 1 || months > 600 || extra < 0) {
+                outputIds.forEach(id => document.getElementById(id).textContent = '—');
+                loanChart.data.labels = [];
+                loanChart.data.datasets[0].data = [];
+                loanChart.data.datasets[1].data = [];
+                loanChart.update();
+                return;
+            }
 
-            let balanceBase = pv;
-            let balanceExtra = pv;
-            let totalInterestBase = 0;
-            let totalInterestExtra = 0;
-            let monthsExtra = 0;
+            const monthlyRate = rate / 100 / 12;
+            const payment = monthlyRate === 0
+                ? pv / months
+                : (pv * monthlyRate) / (1 - Math.pow(1 + monthlyRate, -months));
 
-            const labels = [];
-            const dataBase = [];
-            const dataExtra = [];
+            document.getElementById('basePmt').textContent = Math.round(payment).toLocaleString('ru-RU') + ' ₽';
 
-            for (let i = 0; i <= months; i++) {
-                if(i % 3 === 0 || i === months) labels.push(i + ' мес');
-                else labels.push('');
+            let baseBalance = pv;
+            let extraBalance = pv;
+            let baseInterestTotal = 0;
+            let extraInterestTotal = 0;
+            let extraMonths = 0;
 
-                dataBase.push(Math.max(0, Math.round(balanceBase)));
-                dataExtra.push(Math.max(0, Math.round(balanceExtra)));
+            const labels = ['0 мес'];
+            const baseData = [Math.round(pv)];
+            const extraData = [Math.round(pv)];
+            const tolerance = 0.005;
 
-                // Базовый сценарий
-                if (balanceBase > 0) {
-                    let interest = balanceBase * r;
-                    totalInterestBase += interest;
-                    let principal = pmt - interest;
-                    balanceBase -= principal;
+            for (let month = 1; month <= months && baseBalance > tolerance; month++) {
+                const baseInterest = baseBalance * monthlyRate;
+                baseInterestTotal += baseInterest;
+                const basePayment = Math.min(payment, baseBalance + baseInterest);
+                baseBalance = Math.max(0, baseBalance - Math.max(0, basePayment - baseInterest));
+
+                if (extraBalance > tolerance) {
+                    const extraInterest = extraBalance * monthlyRate;
+                    extraInterestTotal += extraInterest;
+                    const acceleratedPayment = Math.min(payment + extra, extraBalance + extraInterest);
+                    extraBalance = Math.max(0, extraBalance - Math.max(0, acceleratedPayment - extraInterest));
+                    extraMonths = month;
                 }
 
-                // Сценарий с досрочкой
-                if (balanceExtra > 0) {
-                    let interest = balanceExtra * r;
-                    totalInterestExtra += interest;
-                    let principal = pmt - interest + extra;
-                    if (principal > balanceExtra) principal = balanceExtra; // Последний платеж
-                    balanceExtra -= principal;
-                    monthsExtra++;
+                if (month % 3 === 0 || month === months || baseBalance <= tolerance) {
+                    labels.push(month + ' мес');
+                    baseData.push(Math.round(baseBalance));
+                    extraData.push(Math.round(extraBalance));
                 }
             }
 
-            // Обновляем график
             loanChart.data.labels = labels;
-            loanChart.data.datasets[1].data = dataBase;
-            loanChart.data.datasets[0].data = dataExtra;
+            loanChart.data.datasets[1].data = baseData;
+            loanChart.data.datasets[0].data = extraData;
             loanChart.update();
 
-            // Обновляем итоги
-            document.getElementById('baseInterest').textContent = Math.round(totalInterestBase).toLocaleString('ru-RU') + ' ₽';
-            document.getElementById('newInterest').textContent = Math.round(totalInterestExtra).toLocaleString('ru-RU') + ' ₽';
-            
-            const savedMoney = totalInterestBase - totalInterestExtra;
+            const savedMoney = Math.max(0, baseInterestTotal - extraInterestTotal);
+            const savedTime = Math.max(0, months - extraMonths);
+            document.getElementById('baseInterest').textContent = Math.round(baseInterestTotal).toLocaleString('ru-RU') + ' ₽';
+            document.getElementById('newInterest').textContent = Math.round(extraInterestTotal).toLocaleString('ru-RU') + ' ₽';
             document.getElementById('savedMoney').textContent = Math.round(savedMoney).toLocaleString('ru-RU') + ' ₽';
-            
-            const savedTime = months - monthsExtra;
             document.getElementById('savedTime').textContent = savedTime + ' мес';
         }
 

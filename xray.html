@@ -68,7 +68,11 @@
                 </div>
                 <div class="input-row" style="margin-top: 25px; border-top: 1px solid var(--border-color); padding-top: 15px;">
                     <label>Ваш средний доход в месяц</label>
-                    <div class="input-wrapper"><input type="number" id="salary" placeholder="100000" oninput="calcXray()"><span>₽</span></div>
+                    <div class="input-wrapper"><input type="number" id="salary" placeholder="100000" min="0" step="0.01" oninput="calcXray()"><span>₽</span></div>
+                </div>
+                <div class="input-row">
+                    <label>Сценарная доходность в год (не прогноз)</label>
+                    <div class="input-wrapper"><input type="number" id="assumedRate" value="5" min="0" max="100" step="0.1" oninput="calcXray()"><span>%</span></div>
                 </div>
             </div>
 
@@ -79,14 +83,14 @@
                 
                 <div style="height: 1px; background: var(--border-color); margin: 20px 0;"></div>
                 
-                <div class="result-title">Упущенная выгода (через 10 лет):</div>
+                <div class="result-title">Условная стоимость капитала через 10 лет:</div>
                 <div class="future-val" id="futureVal">0 ₽</div>
-                <div class="result-desc">Столько денег у вас было бы через 10 лет, если бы вы инвестировали эту сумму под скромные 15% годовых вместо покупки.</div>
+                <div class="result-desc">Сценарный расчёт по выбранной ставке. Это не прогноз и не обещание доходности: не учитываются инфляция, налоги, комиссии и риск потерь.</div>
             </div>
 
             <div class="info-block">
                 <div class="info-title">ℹ️ Как это работает?</div>
-                <div class="info-text">Мы переводим деньги в единственный невосполнимый ресурс — ваше время (из расчета 160 рабочих часов в месяц). Перед каждой крупной покупкой вбивайте сюда цифры. Если вещь действительно того стоит — покупайте. Если нет — инвестируйте.</div>
+                <div class="info-text">Мы переводим цену покупки во время: условно считаем 160 рабочих часов в месяц. Если ваш график отличается, воспринимайте результат как ориентир. Сценарная доходность нужна только для сравнения вариантов и не является обещанием результата.</div>
             </div>
         </div>
         <div class="bottom-action">
@@ -99,16 +103,17 @@
         function calcXray() {
             const price = parseFloat(document.getElementById('itemPrice').value) || 0;
             const salary = parseFloat(document.getElementById('salary').value) || 0;
+            const annualRate = Number(document.getElementById('assumedRate').value);
             const hoursVal = document.getElementById('hoursVal');
             const futureVal = document.getElementById('futureVal');
 
-            if (price > 0 && salary > 0) {
-                const hourlyWage = salary / 160; // 160 рабочих часов в месяц
+            if (price > 0 && salary > 0 && Number.isFinite(annualRate) && annualRate >= 0 && annualRate <= 100) {
+                const hourlyWage = salary / 160; // Условное допущение: 160 рабочих часов в месяц
                 const hoursSpent = Math.ceil(price / hourlyWage);
                 hoursVal.textContent = hoursSpent + ' часов';
 
-                // Сложный процент: FV = PV * (1 + r)^n
-                const future = price * Math.pow(1.15, 10);
+                // Сценарий единовременного роста: FV = PV * (1 + r)^n
+                const future = price * Math.pow(1 + annualRate / 100, 10);
                 futureVal.textContent = Math.round(future).toLocaleString('ru-RU') + ' ₽';
             } else {
                 hoursVal.textContent = '0 часов';
@@ -124,7 +129,8 @@
             ws.addRow(['Товар:', document.getElementById('itemName').value]);
             ws.addRow(['Цена:', document.getElementById('itemPrice').value + ' ₽']);
             ws.addRow(['Потрачено часов жизни:', document.getElementById('hoursVal').textContent]);
-            ws.addRow(['Упущенный капитал через 10 лет:', document.getElementById('futureVal').textContent]);
+            ws.addRow(['Сценарная ставка годовых:', document.getElementById('assumedRate').value + '% (не прогноз)']);
+            ws.addRow(['Условная стоимость через 10 лет:', document.getElementById('futureVal').textContent]);
             const buffer = await wb.xlsx.writeBuffer();
             const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
             const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = `Purchase_Xray.xlsx`; link.click();
@@ -135,7 +141,8 @@
             const data = {
                 name: document.getElementById('itemName').value,
                 price: document.getElementById('itemPrice').value,
-                salary: document.getElementById('salary').value
+                salary: document.getElementById('salary').value,
+                assumedRate: document.getElementById('assumedRate').value
             };
             localStorage.setItem(PAGE_KEY, JSON.stringify(data));
         }
@@ -146,6 +153,7 @@
                 document.getElementById('itemName').value = data.name || '';
                 document.getElementById('itemPrice').value = data.price || '';
                 document.getElementById('salary').value = data.salary || '';
+                if(data.assumedRate !== undefined) document.getElementById('assumedRate').value = data.assumedRate;
                 calcXray();
             }
         }

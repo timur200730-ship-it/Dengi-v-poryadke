@@ -139,11 +139,16 @@
     </div>
 
     <script>
+        function readNonNegativeAmount(input) {
+            const value = Number(input.value);
+            return Number.isFinite(value) && value > 0 ? value : 0;
+        }
+
         function calculateNW() {
             let totalAssets = 0, totalLiabs = 0;
 
-            document.querySelectorAll('.asset-input').forEach(input => { totalAssets += parseFloat(input.value) || 0; });
-            document.querySelectorAll('.liab-input').forEach(input => { totalLiabs += parseFloat(input.value) || 0; });
+            document.querySelectorAll('.asset-input').forEach(input => { totalAssets += readNonNegativeAmount(input); });
+            document.querySelectorAll('.liab-input').forEach(input => { totalLiabs += readNonNegativeAmount(input); });
 
             const netWorth = totalAssets - totalLiabs;
 
@@ -179,14 +184,14 @@
                 ws.addRow(['АКТИВЫ (+)', 'Сумма (₽)']).font = {bold: true, color: {argb: 'FF4CAF50'}};
                 const assetInputs = document.querySelectorAll('.asset-input');
                 const assetLabels = ['Наличные и карты', 'Вклады и депозиты', 'Инвестиции (брокер)', 'Недвижимость (рыночная)', 'Автомобиль (рыночная)'];
-                assetInputs.forEach((inp, idx) => { ws.addRow([assetLabels[idx], parseFloat(inp.value) || 0]); });
+                assetInputs.forEach((inp, idx) => { ws.addRow([assetLabels[idx], readNonNegativeAmount(inp)]); });
                 ws.addRow(['ИТОГО АКТИВЫ:', parseFloat(document.getElementById('assets-sum').textContent.replace(/[^\d.-]/g, ''))]).font = {bold: true};
 
                 ws.addRow([]);
                 ws.addRow(['ПАССИВЫ (-)', 'Сумма (₽)']).font = {bold: true, color: {argb: 'FFE57373'}};
                 const liabInputs = document.querySelectorAll('.liab-input');
                 const liabLabels = ['Остаток по ипотеке', 'Автокредит', 'Потребительские кредиты', 'Долги по кредиткам', 'Долги физ. лицам'];
-                liabInputs.forEach((inp, idx) => { ws.addRow([liabLabels[idx], parseFloat(inp.value) || 0]); });
+                liabInputs.forEach((inp, idx) => { ws.addRow([liabLabels[idx], readNonNegativeAmount(inp)]); });
                 ws.addRow(['ИТОГО ПАССИВЫ:', parseFloat(document.getElementById('liab-sum').textContent.replace(/[^\d.-]/g, ''))]).font = {bold: true};
 
                 ws.addRow([]);

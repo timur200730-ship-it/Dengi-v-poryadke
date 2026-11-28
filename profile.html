@@ -182,7 +182,7 @@
             </div>
 
             <div class="settings-section">
-                <h3>Синхронизация и Данные</h3>
+                <h3>Данные и настройки</h3>
                 
                 <div class="settings-row">
                     <div>
@@ -195,10 +195,10 @@
                     </label>
                 </div>
 
-                <div class="settings-row" style="cursor: pointer;" onclick="window.resetProgress()">
+                <div class="settings-row" id="reset-progress-row" role="button" tabindex="0" style="cursor: pointer;" onclick="window.resetProgress()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.resetProgress();}">
                     <div>
                         <div class="settings-text" style="color: var(--error);">Сбросить весь прогресс</div>
-                        <div class="settings-desc">Удалить данные с этого устройства</div>
+                        <div class="settings-desc">Очистить прогресс уроков, тестов и инструментов</div>
                     </div>
                 </div>
             </div>
@@ -239,11 +239,45 @@
  const cloud=document.getElementById('cloud-sync-toggle'); if(cloud){cloud.checked=false;cloud.disabled=true;const wrap=cloud.closest('.settings-row')||cloud.parentElement;if(wrap)wrap.style.display='none';}
  const status=document.getElementById('sync-status');if(status)status.textContent='Облачная синхронизация отключена: локальный режим';
  const logout=document.getElementById('logoutBtn');if(logout){logout.textContent='На главную';logout.addEventListener('click',()=>location.href='index.html');}
- window.resetProgress=function(){if(!confirm('Удалить данные приложения на этом устройстве? Резервную копию рекомендуется сохранить заранее.'))return;
-  const exact=['module1_completed','module2_completed','module3_completed','module4_completed','module5_completed','cert_id','cert_name','financeChallengeState','financeInsightsData','user_goal','dvp_user_name','accelerator_module','balance_module','dividends_module','energy_module','freedom_module_v2','habit21_module','financial_balance_data','financial_balance_texts','life_balance_data','life_balance_texts','matrix_module','psychology_module','smart_goals_list','tracker_module_v1','visuals_module','workbook2_data','workbook3_data','workbook4_data','workbook5_data','xray_module'];
-  exact.forEach(k=>localStorage.removeItem(k));
-  const prefixes=['saved_html_']; for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(prefixes.some(x=>k.startsWith(x))||/_module(?:_v\d+)?$/.test(k)||/^workbook[2-5]_data$/.test(k)||/^financial_balance_(data|texts)$/.test(k)||/^life_balance_(data|texts)$/.test(k)||k==='smart_goals_list')localStorage.removeItem(k);}
-  location.reload();};
+ const RESET_KEYS = Object.freeze([
+  'module1_completed','module2_completed','module3_completed','module4_completed','module5_completed',
+  'cert_id','cert_name','financeChallengeState','financeInsightsData','user_goal','dvp_user_name',
+  'accelerator_module','balance_module','dividends_module','energy_module','freedom_module_v2','habit21_module',
+  'financial_balance_data','financial_balance_texts','life_balance_data','life_balance_texts',
+  'matrix_module','psychology_module','smart_goals_list','tracker_module_v1','visuals_module',
+  'workbook2_data','workbook3_data','workbook4_data','workbook5_data','xray_module',
+  'saved_html_networth.html','saved_html_workbook1.html'
+ ]);
+ window.resetProgress = async function(){
+  if(window.__dvpResetInProgress) return;
+  if(!confirm('Удалить прогресс уроков, тестов и инструментов на этом устройстве? Это действие нельзя отменить.')) return;
+  window.__dvpResetInProgress = true;
+  const row=document.getElementById('reset-progress-row');
+  const title=row && row.querySelector('.settings-text');
+  const desc=row && row.querySelector('.settings-desc');
+  if(row){row.setAttribute('aria-disabled','true');row.style.opacity='.65';row.style.pointerEvents='none';}
+  try{
+   const present=RESET_KEYS.filter(key=>localStorage.getItem(key)!==null);
+   for(let i=0;i<present.length;i+=4){
+    present.slice(i,i+4).forEach(key=>localStorage.removeItem(key));
+    if(desc) desc.textContent='Удалено '+Math.min(i+4,present.length)+' из '+present.length+' записей';
+    await new Promise(resolve=>setTimeout(resolve,0));
+   }
+   const remaining=RESET_KEYS.filter(key=>localStorage.getItem(key)!==null);
+   if(remaining.length) throw new Error('Не удалены ключи: '+remaining.join(', '));
+   if(title) title.textContent='Сброс завершён';
+   if(desc) desc.textContent='Данные приложения удалены. Переходим на главную…';
+   await new Promise(resolve=>setTimeout(resolve,450));
+   window.location.replace('./index.html?reset=complete');
+  }catch(error){
+   console.error('Ошибка сброса прогресса:',error);
+   if(title) title.textContent='Не удалось завершить сброс';
+   if(desc) desc.textContent='Некоторые данные не удалены. Обновите страницу и повторите попытку.';
+   if(row){row.removeAttribute('aria-disabled');row.style.opacity='';row.style.pointerEvents='';}
+   window.__dvpResetInProgress=false;
+   alert('Не удалось полностью очистить данные. Проверьте хранилище браузера и повторите попытку.');
+  }
+ };
 })();
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol !== 'file:') { window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(err => console.warn('SW registration failed', err))); }</script>

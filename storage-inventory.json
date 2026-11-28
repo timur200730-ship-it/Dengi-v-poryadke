@@ -1,229 +1,177 @@
 {
-  "accelerator.html": {
-    "literal_keys": [],
-    "dynamic_expressions": [
-      "PAGE_KEY"
-    ]
-  },
-  "auth.html": {
-    "literal_keys": [],
-    "dynamic_expressions": [
-      "key"
-    ]
-  },
-  "balance.html": {
-    "literal_keys": [],
-    "dynamic_expressions": [
-      "PAGE_KEY"
-    ]
-  },
-  "breakthrough.html": {
-    "literal_keys": [],
-    "dynamic_expressions": [
-      "STORAGE_KEY",
-      "TEXT_KEY"
-    ]
-  },
-  "certificate.html": {
-    "literal_keys": [
+  "schema_version": 1,
+  "storage": "localStorage",
+  "description": "Resolved inventory of all application keys detected in version-2.0 HTML pages. Dynamic PAGE_KEY and saved_html_ keys are resolved to their actual values.",
+  "key_count": 33,
+  "pages": {
+    "accelerator.html": [
+      "accelerator_module"
+    ],
+    "balance.html": [
+      "balance_module"
+    ],
+    "breakthrough.html": [
+      "financial_balance_data",
+      "financial_balance_texts"
+    ],
+    "certificate.html": [
       "cert_id",
-      "cert_name"
-    ],
-    "dynamic_expressions": [
-      "`module${i}_completed`"
-    ]
-  },
-  "challenge.html": {
-    "literal_keys": [
-      "financeChallengeState"
-    ],
-    "dynamic_expressions": []
-  },
-  "dividends.html": {
-    "literal_keys": [],
-    "dynamic_expressions": [
-      "PAGE_KEY"
-    ]
-  },
-  "energy.html": {
-    "literal_keys": [],
-    "dynamic_expressions": [
-      "PAGE_KEY"
-    ]
-  },
-  "freedom.html": {
-    "literal_keys": [],
-    "dynamic_expressions": [
-      "PAGE_KEY"
-    ]
-  },
-  "habit21.html": {
-    "literal_keys": [],
-    "dynamic_expressions": [
-      "PAGE_KEY"
-    ]
-  },
-  "html.html": {
-    "literal_keys": [
-      "financeChallengeState"
-    ],
-    "dynamic_expressions": []
-  },
-  "index.html": {
-    "literal_keys": [],
-    "dynamic_expressions": [
-      "`module${i}_completed`"
-    ]
-  },
-  "insights.html": {
-    "literal_keys": [],
-    "dynamic_expressions": [
-      "STORAGE_KEY"
-    ]
-  },
-  "lesson1.html": {
-    "literal_keys": [
+      "cert_name",
+      "dvp_user_name",
       "module1_completed",
-      "user_goal"
+      "module2_completed",
+      "module3_completed",
+      "module4_completed",
+      "module5_completed"
     ],
-    "dynamic_expressions": []
-  },
-  "lesson2.html": {
-    "literal_keys": [
+    "challenge.html": [
+      "financeChallengeState"
+    ],
+    "dividends.html": [
+      "dividends_module"
+    ],
+    "energy.html": [
+      "energy_module"
+    ],
+    "freedom.html": [
+      "freedom_module_v2"
+    ],
+    "habit21.html": [
+      "habit21_module"
+    ],
+    "html.html": [
+      "financeChallengeState"
+    ],
+    "index.html": [
+      "dvp_user_name",
+      "module1_completed",
+      "module2_completed",
+      "module3_completed",
+      "module4_completed",
+      "module5_completed"
+    ],
+    "insights.html": [
+      "financeInsightsData"
+    ],
+    "lesson1.html": [
+      "user_goal",
+      "module1_completed"
+    ],
+    "lesson2.html": [
       "module2_completed"
     ],
-    "dynamic_expressions": []
-  },
-  "lesson3.html": {
-    "literal_keys": [
+    "lesson3.html": [
       "module3_completed"
     ],
-    "dynamic_expressions": []
-  },
-  "lesson4.html": {
-    "literal_keys": [
+    "lesson4.html": [
       "module4_completed"
     ],
-    "dynamic_expressions": []
-  },
-  "life-balance.html": {
-    "literal_keys": [],
-    "dynamic_expressions": [
-      "STORAGE_KEY",
-      "TEXT_KEY"
-    ]
-  },
-  "matrix.html": {
-    "literal_keys": [],
-    "dynamic_expressions": [
-      "PAGE_KEY"
-    ]
-  },
-  "networth.html": {
-    "literal_keys": [
-      "saved_html_"
+    "life-balance.html": [
+      "life_balance_data",
+      "life_balance_texts"
     ],
-    "dynamic_expressions": []
-  },
-  "profile.html": {
-    "literal_keys": [
+    "matrix.html": [
+      "matrix_module"
+    ],
+    "networth.html": [
+      "saved_html_networth.html"
+    ],
+    "profile.html": [
+      "dvp_user_name",
+      "module1_completed",
+      "module2_completed",
+      "module3_completed",
+      "module4_completed",
+      "module5_completed",
       "financeChallengeState",
       "financeInsightsData"
     ],
-    "dynamic_expressions": [
-      "`module${i}_completed`"
-    ]
-  },
-  "psychology.html": {
-    "literal_keys": [],
-    "dynamic_expressions": [
-      "PAGE_KEY"
-    ]
-  },
-  "smart.html": {
-    "literal_keys": [],
-    "dynamic_expressions": [
-      "PAGE_KEY"
-    ]
-  },
-  "test1.html": {
-    "literal_keys": [
+    "psychology.html": [
+      "psychology_module"
+    ],
+    "smart.html": [
+      "smart_goals_list"
+    ],
+    "test1.html": [
       "module1_completed"
     ],
-    "dynamic_expressions": []
-  },
-  "test2.html": {
-    "literal_keys": [
+    "test2.html": [
       "module2_completed"
     ],
-    "dynamic_expressions": []
-  },
-  "test3.html": {
-    "literal_keys": [
+    "test3.html": [
       "module3_completed"
     ],
-    "dynamic_expressions": []
-  },
-  "test4.html": {
-    "literal_keys": [
+    "test4.html": [
       "module4_completed"
     ],
-    "dynamic_expressions": []
-  },
-  "test5.html": {
-    "literal_keys": [
+    "test5.html": [
       "module5_completed"
     ],
-    "dynamic_expressions": []
-  },
-  "tracker.html": {
-    "literal_keys": [],
-    "dynamic_expressions": [
-      "PAGE_KEY"
-    ]
-  },
-  "visuals.html": {
-    "literal_keys": [],
-    "dynamic_expressions": [
-      "PAGE_KEY"
-    ]
-  },
-  "workbook1.html": {
-    "literal_keys": [
-      "saved_html_"
+    "tracker.html": [
+      "tracker_module_v1"
     ],
-    "dynamic_expressions": []
-  },
-  "workbook2.html": {
-    "literal_keys": [],
-    "dynamic_expressions": [
-      "PAGE_KEY"
-    ]
-  },
-  "workbook3.html": {
-    "literal_keys": [],
-    "dynamic_expressions": [
-      "PAGE_KEY"
-    ]
-  },
-  "workbook4.html": {
-    "literal_keys": [],
-    "dynamic_expressions": [
-      "PAGE_KEY"
-    ]
-  },
-  "workbook5.html": {
-    "literal_keys": [
+    "visuals.html": [
+      "visuals_module"
+    ],
+    "workbook1.html": [
+      "saved_html_workbook1.html"
+    ],
+    "workbook2.html": [
+      "workbook2_data"
+    ],
+    "workbook3.html": [
+      "workbook3_data"
+    ],
+    "workbook4.html": [
+      "workbook4_data"
+    ],
+    "workbook5.html": [
+      "workbook5_data",
       "module5_completed"
     ],
-    "dynamic_expressions": [
-      "PAGE_KEY"
+    "xray.html": [
+      "xray_module"
     ]
   },
-  "xray.html": {
-    "literal_keys": [],
-    "dynamic_expressions": [
-      "PAGE_KEY"
-    ]
-  }
+  "reset_keys": [
+    "module1_completed",
+    "module2_completed",
+    "module3_completed",
+    "module4_completed",
+    "module5_completed",
+    "cert_id",
+    "cert_name",
+    "financeChallengeState",
+    "financeInsightsData",
+    "user_goal",
+    "dvp_user_name",
+    "accelerator_module",
+    "balance_module",
+    "dividends_module",
+    "energy_module",
+    "freedom_module_v2",
+    "habit21_module",
+    "financial_balance_data",
+    "financial_balance_texts",
+    "life_balance_data",
+    "life_balance_texts",
+    "matrix_module",
+    "psychology_module",
+    "smart_goals_list",
+    "tracker_module_v1",
+    "visuals_module",
+    "workbook2_data",
+    "workbook3_data",
+    "workbook4_data",
+    "workbook5_data",
+    "xray_module",
+    "saved_html_networth.html",
+    "saved_html_workbook1.html"
+  ],
+  "notes": [
+    "All values are currently stored as strings in localStorage; many structured values contain JSON text.",
+    "No migration to IndexedDB has been performed.",
+    "Backup/restore must preserve raw string values to avoid changing existing page data formats.",
+    "Dynamic saved_html_ keys are tied to workbook1.html and networth.html page names."
+  ]
 }

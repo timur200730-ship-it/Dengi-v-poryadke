@@ -80,8 +80,8 @@
                     <div class="input-wrapper"><input type="number" id="monthAmt" value="10000" oninput="calcCompound()"><span>₽</span></div>
                 </div>
                 <div class="input-row">
-                    <label>Ожидаемая доходность</label>
-                    <div class="input-wrapper"><input type="number" id="rate" value="15" oninput="calcCompound()"><span>%</span></div>
+                    <label>Сценарная номинальная доходность в год (не прогноз)</label>
+                    <div class="input-wrapper"><input type="number" id="rate" value="5" min="0" max="100" step="0.1" oninput="calcCompound()"><span>%</span></div>
                 </div>
                 <div class="input-row">
                     <label>Срок инвестирования</label>
@@ -108,7 +108,7 @@
             <div class="info-block">
                 <div class="info-title">ℹ️ Восьмое чудо света</div>
                 <div class="info-text">
-                    Эйнштейн называл сложный процент восьмым чудом света. Те, кто его понимает, зарабатывают его; те, кто не понимает — платят его по кредитам.
+                    Модель показывает условный сценарий: ставка считается номинальной годовой и делится на 12, пополнение вносится в начале каждого месяца. Результат не является прогнозом. Не учитываются инфляция, налоги, комиссии, изменение ставок и рыночные колебания; фактическая доходность может быть отрицательной.
                     <ul>
                         <li>Серый пунктир — это деньги, которые вы отложили своими руками.</li>
                         <li>Золотая область — это магия инвестиций, где ваши проценты начинают зарабатывать новые проценты. На долгом сроке прибыль в разы обгоняет ваши собственные вложения!</li>
@@ -159,7 +159,16 @@
             const startAmt = parseFloat(document.getElementById('startAmt').value) || 0;
             const monthAmt = parseFloat(document.getElementById('monthAmt').value) || 0;
             const rate = parseFloat(document.getElementById('rate').value) || 0;
-            const years = parseInt(document.getElementById('years').value) || 0;
+            const years = Math.floor(Number(document.getElementById('years').value));
+
+            if (![startAmt, monthAmt, rate, years].every(Number.isFinite) || startAmt < 0 || monthAmt < 0 || rate < 0 || rate > 100 || years < 1 || years > 60) {
+                document.getElementById('totalInvested').textContent = '—';
+                document.getElementById('totalResult').textContent = '—';
+                compoundChart.data.labels = [];
+                compoundChart.data.datasets.forEach(dataset => dataset.data = []);
+                compoundChart.update();
+                return;
+            }
 
             const labels = [];
             const resultData = [];

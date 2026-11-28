@@ -34,3 +34,5 @@ jobs:
         run: node scripts/validate-inline-js.mjs
       - name: Audit local storage keys and reset coverage
         run: node scripts/audit-storage.mjs
+      - name: Test encrypted backup cryptography
+        run: node scripts/test-backup-crypto.mjs

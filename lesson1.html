@@ -267,20 +267,21 @@
             const total = parseFloat(document.getElementById('gTotal').value) || 0;
             const current = parseFloat(document.getElementById('gCurrent').value) || 0;
             const monthly = parseFloat(document.getElementById('gMonthly').value) || 0;
+            const safeName = name.replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
             
             const resultBox = document.getElementById('resultBox');
             const resultText = document.getElementById('resultText');
             const resultTip = document.getElementById('resultTip');
 
-            if (total <= 0 || monthly <= 0) {
-                alert("Пожалуйста, заполните стоимость цели и сумму отчислений.");
+            if (![total, current, monthly].every(Number.isFinite) || total <= 0 || current < 0 || monthly <= 0) {
+                alert("Проверьте данные: стоимость цели и ежемесячный взнос должны быть больше нуля, текущие накопления — неотрицательными.");
                 return;
             }
 
             const remaining = total - current;
             if (remaining <= 0) {
                 resultBox.style.display = 'block';
-                resultText.innerHTML = `Поздравляем! У вас уже достаточно средств на <strong>«${name}»</strong>.`;
+                resultText.innerHTML = `Поздравляем! У вас уже достаточно средств на <strong>«${safeName}»</strong>.`;
                 resultTip.innerHTML = "Шаг 6: Наслаждайтесь результатом и ставьте новую, более амбициозную цель.";
                 return;
             }
@@ -292,10 +293,10 @@
             if (years > 0) timeString += years + (years === 1 ? ' год ' : (years < 5 ? ' года ' : ' лет '));
             if (months > 0) timeString += months + (months === 1 ? ' месяц' : (months < 5 ? ' месяца' : ' месяцев'));
 
-            resultText.innerHTML = `«Я накоплю <strong>${total.toLocaleString('ru-RU')} ₽</strong> на <strong>${name}</strong> за <strong>${timeString}</strong>, откладывая по <strong>${monthly.toLocaleString('ru-RU')} ₽</strong> каждый месяц».`;
+            resultText.innerHTML = `«Я накоплю <strong>${total.toLocaleString('ru-RU')} ₽</strong> на <strong>${safeName}</strong> за <strong>${timeString}</strong>, откладывая по <strong>${monthly.toLocaleString('ru-RU')} ₽</strong> каждый месяц».`;
 
             if (monthsNeeded > 12) {
-                resultTip.innerHTML = `💡 <strong>Шаг 5 (Инфляция):</strong> Так как срок больше года, деньги нужно защищать от инфляции. Положите их на вклад, накопительный счет или используйте облигации. Это сократит срок достижения цели!`;
+                resultTip.innerHTML = `💡 <strong>Шаг 5 (Инфляция):</strong> При длительном сроке учитывайте, что инфляция снижает покупательную способность накоплений. Сравните доступные варианты сбережений по сроку, ликвидности, условиям и рискам. Вклады и облигации не гарантируют одинаковый результат; стоимость облигаций может снижаться.`;
             } else {
                 resultTip.innerHTML = `💡 <strong>Совет:</strong> Отличный срок! Чтобы не потратить деньги импульсивно (Шаг 1), откройте отдельный счет и настройте автопополнение на ${monthly.toLocaleString('ru-RU')} ₽.`;
             }

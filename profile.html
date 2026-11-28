@@ -184,6 +184,19 @@
             <div class="settings-section">
                 <h3>Данные и настройки</h3>
                 
+                <div class="settings-row" id="backup-row" style="display:block; align-items:flex-start;">
+                    <div style="width:100%;">
+                        <div class="settings-text">Резервная копия данных</div>
+                        <div class="settings-desc">Создайте зашифрованный файл, чтобы перенести прогресс и записи на другое устройство или восстановить их позже.</div>
+                        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;">
+                            <button type="button" id="export-backup-btn" style="border:0; border-radius:10px; padding:12px 14px; background:var(--gold-primary); color:#111; font-weight:600; cursor:pointer;">Создать копию</button>
+                            <button type="button" id="import-backup-btn" style="border:1px solid var(--gold-primary); border-radius:10px; padding:12px 14px; background:transparent; color:var(--gold-light); font-weight:600; cursor:pointer;">Восстановить копию</button>
+                            <input type="file" id="backup-file-input" accept=".json,application/json" hidden>
+                        </div>
+                        <div id="backup-status" role="status" aria-live="polite" style="font-size:11px; color:var(--text-muted); line-height:1.5; margin-top:10px;">Файл будет защищён паролем. Пароль не сохраняется в приложении — не теряйте его.</div>
+                    </div>
+                </div>
+
                 <div class="settings-row">
                     <div>
                         <div class="settings-text">Облачное сохранение</div>
@@ -248,6 +261,119 @@
   'workbook2_data','workbook3_data','workbook4_data','workbook5_data','xray_module',
   'saved_html_networth.html','saved_html_workbook1.html'
  ]);
+ const BACKUP_FORMAT = 'dvp-encrypted-backup';
+ const BACKUP_VERSION = 1;
+ const BACKUP_ITERATIONS = 310000;
+ const backupStatus = document.getElementById('backup-status');
+ const backupFileInput = document.getElementById('backup-file-input');
+
+ function setBackupStatus(message, isError) {
+  if(backupStatus){backupStatus.textContent=message;backupStatus.style.color=isError?'var(--error)':'var(--text-muted)';}
+ }
+ function bytesToBase64(bytes) {
+  let binary='';
+  for(let i=0;i<bytes.length;i+=0x8000) binary+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));
+  return btoa(binary);
+ }
+ function base64ToBytes(value) {
+  const binary=atob(value);
+  const bytes=new Uint8Array(binary.length);
+  for(let i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i);
+  return bytes;
+ }
+ async function deriveBackupKey(password,salt) {
+  const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:BACKUP_ITERATIONS,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+ }
+ async function createBackup() {
+  try {
+   if(!window.crypto || !crypto.subtle) throw new Error('Для шифрования нужна актуальная версия браузера и защищённое HTTPS-соединение.');
+   const password=prompt('Придумайте пароль для резервной копии (не менее 10 символов). Пароль нельзя будет восстановить.');
+   if(password===null) return;
+   if(password.length<10){alert('Пароль должен содержать не менее 10 символов.');return;}
+   const confirmation=prompt('Повторите пароль для проверки.');
+   if(confirmation===null) return;
+   if(password!==confirmation){alert('Пароли не совпадают. Резервная копия не создана.');return;}
+
+   const data={};
+   RESET_KEYS.forEach(key=>{const value=localStorage.getItem(key);if(value!==null)data[key]=value;});
+   if(!Object.keys(data).length){alert('Пока нечего сохранять: данные приложения не найдены.');return;}
+   const payload={format:'dvp-local-backup',version:1,app:'Деньги в порядке',createdAt:new Date().toISOString(),data:data};
+   const salt=crypto.getRandomValues(new Uint8Array(16));
+   const iv=crypto.getRandomValues(new Uint8Array(12));
+   const key=await deriveBackupKey(password,salt);
+   const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,new TextEncoder().encode(JSON.stringify(payload)));
+   const fileData={
+    format:BACKUP_FORMAT,version:BACKUP_VERSION,cipher:'AES-256-GCM',kdf:'PBKDF2-SHA-256',
+    iterations:BACKUP_ITERATIONS,salt:bytesToBase64(salt),iv:bytesToBase64(iv),
+    ciphertext:bytesToBase64(new Uint8Array(encrypted))
+   };
+   const blob=new Blob([JSON.stringify(fileData,null,2)],{type:'application/json'});
+   const url=URL.createObjectURL(blob);
+   const link=document.createElement('a');
+   link.href=url;
+   link.download='dengi-v-poryadke-backup-'+new Date().toISOString().slice(0,10)+'.json';
+   document.body.appendChild(link);link.click();link.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),1500);
+   setBackupStatus('Зашифрованная копия создана. Записей: '+Object.keys(data).length+'. Храните файл и пароль отдельно.',false);
+  } catch(error) {
+   console.error('Backup export failed:',error);
+   setBackupStatus('Не удалось создать резервную копию: '+error.message,true);
+   alert('Не удалось создать резервную копию. Проверьте свободное место и повторите попытку.');
+  }
+ }
+ async function restoreBackupFile(file) {
+  try {
+   if(!window.crypto || !crypto.subtle) throw new Error('Для расшифровки нужна актуальная версия браузера и HTTPS.');
+   if(!file) return;
+   if(file.size>10*1024*1024) throw new Error('Файл больше допустимого размера 10 МБ.');
+   const encryptedFile=JSON.parse(await file.text());
+   if(encryptedFile.format!==BACKUP_FORMAT || encryptedFile.version!==BACKUP_VERSION ||
+      encryptedFile.cipher!=='AES-256-GCM' || encryptedFile.kdf!=='PBKDF2-SHA-256' ||
+      encryptedFile.iterations!==BACKUP_ITERATIONS) throw new Error('Формат файла не поддерживается или файл повреждён.');
+   const password=prompt('Введите пароль, который использовали при создании резервной копии.');
+   if(password===null) return;
+   const salt=base64ToBytes(encryptedFile.salt);
+   const iv=base64ToBytes(encryptedFile.iv);
+   const ciphertext=base64ToBytes(encryptedFile.ciphertext);
+   if(salt.length!==16 || iv.length!==12 || !ciphertext.length) throw new Error('Структура зашифрованного файла некорректна.');
+   const key=await deriveBackupKey(password,salt);
+   const decrypted=await crypto.subtle.decrypt({name:'AES-GCM',iv:iv},key,ciphertext);
+   const payload=JSON.parse(new TextDecoder().decode(decrypted));
+   if(payload.format!=='dvp-local-backup' || payload.version!==1 || payload.app!=='Деньги в порядке' ||
+      !payload.data || typeof payload.data!=='object' || Array.isArray(payload.data)) throw new Error('Содержимое резервной копии не прошло проверку.');
+   const entries=Object.entries(payload.data);
+   const allowed=new Set(RESET_KEYS);
+   if(!entries.length || entries.some(entry=>!allowed.has(entry[0]) || typeof entry[1]!=='string')) throw new Error('В файле есть неизвестные ключи или некорректные значения. Восстановление отменено.');
+   if(!confirm('Найдено записей: '+entries.length+'. Их текущие значения на этом устройстве будут заменены. Остальные данные не изменятся. Продолжить?')) return;
+
+   const snapshot={};
+   entries.forEach(([key])=>{snapshot[key]=localStorage.getItem(key);});
+   try {
+    entries.forEach(([key,value])=>localStorage.setItem(key,value));
+   } catch(writeError) {
+    for(const [key,oldValue] of Object.entries(snapshot)) {
+     try { if(oldValue===null)localStorage.removeItem(key);else localStorage.setItem(key,oldValue); } catch(rollbackError) { console.error('Backup rollback failed:',rollbackError); }
+    }
+    throw new Error('Не удалось записать данные (возможно, закончилось место). Приложение попыталось вернуть прежние значения. '+writeError.message);
+   }
+   setBackupStatus('Данные восстановлены. Страница будет обновлена.',false);
+   setTimeout(()=>location.reload(),700);
+  } catch(error) {
+   console.error('Backup restore failed:',error);
+   const message=error.name==='OperationError'?'Пароль неверный или файл повреждён.':error.message;
+   setBackupStatus('Восстановление не выполнено: '+message,true);
+   alert('Восстановление не выполнено: '+message);
+  } finally {
+   if(backupFileInput) backupFileInput.value='';
+  }
+ }
+ const exportBackupButton=document.getElementById('export-backup-btn');
+ const importBackupButton=document.getElementById('import-backup-btn');
+ if(exportBackupButton) exportBackupButton.addEventListener('click',createBackup);
+ if(importBackupButton && backupFileInput) importBackupButton.addEventListener('click',()=>backupFileInput.click());
+ if(backupFileInput) backupFileInput.addEventListener('change',()=>restoreBackupFile(backupFileInput.files && backupFileInput.files[0]));
+
  window.resetProgress = async function(){
   if(window.__dvpResetInProgress) return;
   if(!confirm('Удалить прогресс уроков, тестов и инструментов на этом устройстве? Это действие нельзя отменить.')) return;

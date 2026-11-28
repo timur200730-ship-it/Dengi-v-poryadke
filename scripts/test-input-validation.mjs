@@ -21,7 +21,7 @@ function runPage(file, marker, inputLists = {}) {
   };
   function ChartStub() { this.data = { labels: [], datasets: [{ data: [] }] }; this.update = () => {}; }
   ChartStub.defaults = { color: '', font: {} };
-  const context = vm.createContext({ document, Chart: ChartStub, console, localStorage: { getItem() { return null; }, setItem() {} }, window: {} });
+  const context = vm.createContext({ document, Chart: ChartStub, console, localStorage: { getItem() { return null; }, setItem() {} }, window: { addEventListener() {} } });
   vm.runInContext(script, context);
   return { context, element };
 }

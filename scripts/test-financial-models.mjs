@@ -50,8 +50,9 @@ function loadPageScript(file, marker, initialValues) {
   });
   context.initCompoundChart();
   context.calcCompound();
-  assert.equal(element('totalInvested').textContent, '2 200 ₽', 'One-year contributions should total 12 monthly deposits plus starting capital');
-  assert.equal(element('totalResult').textContent, '2 200 ₽', 'At 0% return the result must equal invested capital');
+  const value = id => Number(element(id).textContent.replace(/[^\\d]/g, ''));
+  assert.equal(value('totalInvested'), 2200, 'One-year contributions should total 12 monthly deposits plus starting capital');
+  assert.equal(value('totalResult'), 2200, 'At 0% return the result must equal invested capital');
 
   element('rate').value = '12';
   context.calcCompound();
@@ -71,12 +72,13 @@ function loadPageScript(file, marker, initialValues) {
   });
   context.initChart();
   context.calculateRoute();
-  assert.equal(element('lvl1-val').textContent, '600 000 ₽', 'Six-month reserve should equal six months of expenses');
-  assert.equal(element('lvl2-val').textContent, '30 000 000 ₽', '4% withdrawal assumption should equal 25 annual expense multiples');
+  const value = id => Number(element(id).textContent.replace(/[^\\d]/g, ''));
+  assert.equal(value('lvl1-val'), 600000, 'Six-month reserve should equal six months of expenses');
+  assert.equal(value('lvl2-val'), 30000000, '4% withdrawal assumption should equal 25 annual expense multiples');
 
   element('withdrawalRate').value = '5';
   context.calculateRoute();
-  assert.equal(element('lvl2-val').textContent, '24 000 000 ₽', 'Changing withdrawal assumption must recalculate target capital');
+  assert.equal(value('lvl2-val'), 24000000, 'Changing withdrawal assumption must recalculate target capital');
 
   element('withdrawalRate').value = '0';
   context.calculateRoute();

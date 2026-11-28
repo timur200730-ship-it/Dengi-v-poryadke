@@ -18,7 +18,9 @@ for (const file of htmlFiles) {
     constants.set(match[1], match[3]);
   }
 
+  const hasDynamicSavedHtmlKey = /localStorage\.(?:getItem|setItem|removeItem)\(\s*['"]saved_html_['"]\s*\+\s*PAGE_KEY/.test(source);
   for (const match of source.matchAll(/localStorage\.(?:getItem|setItem|removeItem)\(\s*(['"])([^'"]+)\1/g)) {
+    if (match[2] === 'saved_html_' && hasDynamicSavedHtmlKey) continue;
     add(match[2], file, match[0]);
   }
 
@@ -38,7 +40,9 @@ for (const file of htmlFiles) {
 
   for (const match of source.matchAll(/localStorage\.(?:getItem|setItem|removeItem)\(\s*([A-Za-z_$][\w$]*)\s*\)/g)) {
     if (!['PAGE_KEY', 'STORAGE_KEY', 'TEXT_KEY'].includes(match[1])) {
-      unresolved.push({ file, expression: match[1] });
+      const key = constants.get(match[1]);
+      if (key) add(key, file, match[1]);
+      else unresolved.push({ file, expression: match[1] });
     }
   }
 }

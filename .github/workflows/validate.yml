@@ -1,4 +1,4 @@
-name: Validate application
+name: Validate application (v2.0)
 on:
   push:
     branches: [version-2.0]

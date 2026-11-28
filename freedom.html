@@ -131,7 +131,7 @@
             <div class="level-card target">
                 <div class="level-info">
                     <div class="level-title" style="color: var(--gold-light);">Ваша Главная Цель</div>
-                    <div class="level-name" style="color: var(--gold-primary);">Независимость (Пр. 4%)</div>
+                    <div class="level-name" style="color: var(--gold-primary);">Независимость (пример 4%)</div>
                 </div>
                 <div class="level-val" id="lvl2-val" style="color: var(--gold-primary);">0 ₽</div>
             </div>
@@ -147,9 +147,14 @@
                     <div class="input-wrapper"><input type="number" id="monthlyAdd" value="15000" oninput="calculateRoute()"><span>₽</span></div>
                 </div>
                 <div class="input-row">
-                    <label>Средняя доходность портфеля</label>
-                    <div class="input-wrapper"><input type="number" id="yieldRate" value="15" oninput="calculateRoute()"><span>%</span></div>
+                    <label>Сценарная номинальная доходность в год (не прогноз)</label>
+                    <div class="input-wrapper"><input type="number" id="yieldRate" value="5" min="0" max="100" step="0.1" oninput="calculateRoute()"><span>%</span></div>
                 </div>
+                <div class="input-row">
+                    <label>Сценарная ставка изъятия в год</label>
+                    <div class="input-wrapper"><input type="number" id="withdrawalRate" value="4" min="0.5" max="10" step="0.1" oninput="calculateRoute()"><span>%</span></div>
+                </div>
+                <p style="font-size:11px; color:var(--text-muted); line-height:1.5; margin-top:8px;">Это учебная модель: ставка доходности считается постоянной, пополнение вносится в начале каждого месяца. Не учитываются инфляция, налоги, комиссии и рыночные колебания. Правило 4% — исторический ориентир, а не гарантия устойчивого дохода.</p>
             </div>
 
             <div class="time-dashboard">
@@ -209,14 +214,15 @@
             const exp = parseFloat(document.getElementById('monthlyExp').value) || 0;
             const currentCap = parseFloat(document.getElementById('currentCap').value) || 0;
             const monthlyAdd = parseFloat(document.getElementById('monthlyAdd').value) || 0;
-            const rate = parseFloat(document.getElementById('yieldRate').value) || 0;
+            const rate = Number(document.getElementById('yieldRate').value);
+            const withdrawalRate = Number(document.getElementById('withdrawalRate').value);
 
-            // Расчет целей
+            // Расчет целей по выбранному сценарию
             const lvl1 = exp * 6;
-            const targetCap = (exp * 12) * 25; // Правило 4% (Цель)
+            const targetCap = withdrawalRate > 0 ? (exp * 12) / (withdrawalRate / 100) : NaN;
             
             document.getElementById('lvl1-val').textContent = lvl1.toLocaleString('ru-RU') + ' ₽';
-            document.getElementById('lvl2-val').textContent = targetCap.toLocaleString('ru-RU') + ' ₽';
+            document.getElementById('lvl2-val').textContent = Number.isFinite(targetCap) ? targetCap.toLocaleString('ru-RU') + ' ₽' : '—';
 
             if(!freedomChart) return;
 
@@ -224,15 +230,28 @@
             const etaError = document.getElementById('eta-error');
             const tips = document.getElementById('dynamic-tips');
 
-            // Защита от бесконечного цикла
-            if (currentCap >= targetCap) {
-                etaVal.style.display = 'block'; etaError.style.display = 'none';
-                etaVal.textContent = "Вы уже достигли цели!";
-                tips.innerHTML = "Поздравляем! Ваш капитал уже способен генерировать нужный пассивный доход. Главная задача сейчас — защита активов от инфляции и диверсификация.";
+            if (![exp, currentCap, monthlyAdd, rate, withdrawalRate, targetCap].every(Number.isFinite) ||
+                exp <= 0 || currentCap < 0 || monthlyAdd < 0 || rate < 0 || rate > 100 ||
+                withdrawalRate < 0.5 || withdrawalRate > 10) {
+                etaVal.style.display = 'none';
+                etaError.style.display = 'block';
+                etaError.textContent = 'Проверьте ввод: расходы должны быть больше нуля, капитал и пополнение — неотрицательными, ставки — в допустимом диапазоне.';
+                freedomChart.data.labels = [];
+                freedomChart.data.datasets[0].data = [];
+                freedomChart.data.datasets[1].data = [];
+                freedomChart.update();
                 return;
             }
 
-            if (monthlyAdd <= 0 && rate <= 0) {
+            // Защита от бесконечного цикла
+            if (currentCap >= targetCap) {
+                etaVal.style.display = 'block'; etaError.style.display = 'none';
+                etaVal.textContent = "Текущий капитал достиг выбранного ориентира.";
+                tips.textContent = "Это расчёт по выбранной ставке изъятия, а не гарантия, что капитал обеспечит такой доход на всём горизонте. Учитывайте инфляцию, налоги, комиссии и последовательность доходностей.";
+                return;
+            }
+
+            if (monthlyAdd <= 0 && (rate <= 0 || currentCap <= 0)) {
                 etaVal.style.display = 'none'; etaError.style.display = 'block';
                 freedomChart.data.labels = []; freedomChart.update();
                 return;

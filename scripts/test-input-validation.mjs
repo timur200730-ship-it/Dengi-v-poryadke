@@ -28,7 +28,7 @@ function runPage(file, marker, inputLists = {}) {
 const number = element => Number(element.textContent.replace(/[^\d]/g, ''));
 
 {
-  const { context } = runPage('tracker.html', 'function parseNumberValid()');
+  const { context } = runPage('tracker.html', 'function parseNumberValid(');
   assert.equal(context.parseNumberValid('1 234,56'), 1234.56, 'Tracker must parse Russian decimal and spaced thousands');
   assert.equal(context.parseNumberValid('-500'), 0, 'Tracker must not accept negative expenses');
   assert.equal(context.parseNumberValid('not-a-number'), 0, 'Tracker must treat invalid input as zero');

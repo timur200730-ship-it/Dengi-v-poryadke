@@ -38,3 +38,5 @@ jobs:
         run: node scripts/test-backup-crypto.mjs
       - name: Test loan repayment calculator
         run: node scripts/test-loan-calculator.mjs
+      - name: Test compound growth and financial independence models
+        run: node scripts/test-financial-models.mjs
